@@ -1,0 +1,46 @@
+service: chargers-api
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: us-east-1
+  stage: local
+
+plugins:
+  - serverless-localstack
+
+package:
+  patterns:
+    - "!**"
+    - ./functions/**.js
+
+custom:
+  localstack:
+    stages:
+      - local
+    host: http://ministack
+    edgePort: 4566
+
+functions:
+  listChargers:
+    handler: functions/listChargers.handler
+    events:
+      - httpApi:
+          path: /chargers
+          method: get
+
+  getCharger:
+    handler: functions/getCharger.handler
+    events:
+      - httpApi:
+          path: /chargers/{id}
+          method: get
+
+  createCharger:
+    handler: functions/createCharger.handler
+    events:
+      - httpApi:
+          path: /chargers
+          method: post
