@@ -6,6 +6,7 @@ const chargers = [
   { id: "5", city: "Novi Sad", name: "Petrovaradin Fortress", powerKw: 22, status: "out-of-order" },
   { id: "6", city: "Nis", name: "Delta Planet", powerKw: 150, status: "occupied" },
   { id: "7", city: "Kragujevac", name: "Plaza", powerKw: 50, status: "available" },
+  { id: "8", city: "Belgrade", name: "Zira", powerKw: 50, status: "available" },
 ];
 
 export { chargers };
