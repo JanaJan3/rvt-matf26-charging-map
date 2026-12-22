@@ -53,15 +53,18 @@ custom:
     host: http://ministack
     edgePort: 4566
 
-# TODO: the Lambdas.
-#   - syncChargers: functions/sync_chargers.handler, started by a schedule (and it needs the OCM key)
-#   - getChargers:  functions/get_chargers.handler, started by GET /chargers
+# Lambde:
+#   - syncChargers: preuzima punjače sa OCM-a, sama se pokreće na svakih sat vremena (treba joj OCM ključ)
+#   - getChargers:  vraća punjače za zadati grad, pokreće je GET /chargers
 functions:
   syncChargers:
     handler: functions/sync_chargers.handler
     timeout: 30
     environment:
       OCM_API_KEY: ${env:OCM_API_KEY}
+    # Ažurni podaci: Lambda se sama pokreće na svakih sat vremena.
+    events:
+      - schedule: rate(1 hour)
 
   getChargers:
     handler: functions/get_chargers.handler
@@ -70,9 +73,9 @@ functions:
           path: /chargers
           method: get
 
-# TODO: the AWS resources, as CloudFormation.
-#   - the DynamoDB table for the chargers, with a GSI for searching by town
-#   - an S3 bucket set up as a static website, and a bucket policy that lets anyone read its files
+# AWS resursi (CloudFormation):
+#   - DynamoDB tabela za punjače, sa indeksom (GSI) za pretragu po gradu
+#   - S3 bucket podešen kao statički sajt, i polisa koja svima dozvoljava čitanje fajlova
 resources:
   Resources:
     ChargersTable:
@@ -95,3 +98,29 @@ resources:
             Projection:
               ProjectionType: ALL
         BillingMode: PAY_PER_REQUEST
+
+    # Bucket za stranicu (web/). Ime mora biti isto kao u CORS-u gore i u scripts/upload-web.js.
+    WebBucket:
+      Type: AWS::S3::Bucket
+      Properties:
+        BucketName: ev-chargers-web-${sls:stage}
+        WebsiteConfiguration:
+          IndexDocument: index.html
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          IgnorePublicAcls: true
+          BlockPublicPolicy: false
+          RestrictPublicBuckets: false
+
+    # Polisa: svako sme da čita fajlove iz bucketa (samo čitanje), da bi stranica mogla da se otvori.
+    WebBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref WebBucket
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Principal: "*"
+              Action: s3:GetObject
+              Resource: !Join ["", [!GetAtt WebBucket.Arn, "/*"]]
