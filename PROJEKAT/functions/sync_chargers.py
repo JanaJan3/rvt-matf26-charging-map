@@ -18,7 +18,7 @@ def fetch_chargers():
     params = {
         "key": os.environ["OCM_API_KEY"],
         "countrycode": "RS",
-        "maxresults": 200,
+        "maxresults": 5000,
         "compact": True,
         "verbose": False,
     }
