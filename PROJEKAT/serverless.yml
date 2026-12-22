@@ -17,6 +17,15 @@ provider:
   # TODO: CORS, so the page in the S3 bucket may read the API's answers (see lesson 07):
   #   httpApi:
   #     cors: ...
+  CORS:
+    allowedOrigins:
+      - "*"
+    allowedHeaders:
+      - "*"
+    allowedMethods:
+      - GET
+      - POST
+      - OPTIONS
 
   # What the Lambdas may do with the table (IAM): only the operations the code uses, only on our table.
   # A Query on a GSI needs the index's own ARN too, hence the second Resource.
@@ -58,6 +67,13 @@ functions:
     timeout: 30
     environment:
       OCM_API_KEY: ${env:OCM_API_KEY}
+
+  getChargers:
+    handler: functions/get_chargers.handler
+    events:
+      - httpApi:
+          path: /chargers
+          method: get
 
 # TODO: the AWS resources, as CloudFormation.
 #   - the DynamoDB table for the chargers, with a GSI for searching by town
