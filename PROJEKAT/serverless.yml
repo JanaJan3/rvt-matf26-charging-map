@@ -14,18 +14,13 @@ provider:
   environment:
     TABLE_NAME: chargers-${sls:stage}
 
-  # TODO: CORS, so the page in the S3 bucket may read the API's answers (see lesson 07):
-  #   httpApi:
-  #     cors: ...
-  CORS:
-    allowedOrigins:
-      - "*"
-    allowedHeaders:
-      - "*"
-    allowedMethods:
-      - GET
-      - POST
-      - OPTIONS
+  # CORS: samo naša stranica iz S3 bucketa sme da čita odgovore API-ja, i to samo GET zahtevom.
+  httpApi:
+    cors:
+      allowedOrigins:
+        - http://ev-chargers-web-${sls:stage}.s3-website.localhost:4566
+      allowedMethods:
+        - GET
 
   # What the Lambdas may do with the table (IAM): only the operations the code uses, only on our table.
   # A Query on a GSI needs the index's own ARN too, hence the second Resource.

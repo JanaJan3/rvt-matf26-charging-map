@@ -17,8 +17,7 @@ BELGRADE_POSTCODE_PREFIX = "11"
 
 # Normalizuje ime grada, tj. uklanja razmake, mala slova, ćirilicu, dijakritike i nepotrebne reči.
 def normalize_town(text):
-    """'  Београд ', 'Belgrade', 'BEOGRAD' -> 'beograd'. Used both when writing and when 
-searching."""
+    """'  Београд ', 'Belgrade', 'BEOGRAD' -> 'beograd'. Used both when writing and when searching."""
     # 1. no spaces at the ends, lower case
     text = (text or "").strip().lower()
     # 2. Cyrillic to Latin
@@ -37,12 +36,12 @@ searching."""
 
 # Ekstrahuje i normalizuje ime grada iz OCM adrese. Ako nema imena grada, ali ima poštanski broj 11xxx, vraća "beograd".
 def town_from_address(address):
-"""The town we store for a charger: OCM's town text, normalized."""
-town = normalize_town(address.get("Town"))
-if town:
-return town
-# No town text, but a postal code 11xxx still tells us it is Belgrade.
-postcode = str(address.get("Postcode") or "").strip()
-if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
-return "beograd"
-return ""
+    """The town we store for a charger: OCM's town text, normalized."""
+    town = normalize_town(address.get("Town"))
+    if town:
+        return town
+    # No town text, but a postal code 11xxx still tells us it is Belgrade.
+    postcode = str(address.get("Postcode") or "").strip()
+    if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
+        return "beograd"
+    return ""
