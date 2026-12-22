@@ -35,6 +35,7 @@ searching."""
     # 5. aliases: belgrade -> beograd
     return TOWN_ALIASES.get(text, text)
 
+# Ekstrahuje i normalizuje ime grada iz OCM adrese. Ako nema imena grada, ali ima poštanski broj 11xxx, vraća "beograd".
 def town_from_address(address):
 """The town we store for a charger: OCM's town text, normalized."""
 town = normalize_town(address.get("Town"))
