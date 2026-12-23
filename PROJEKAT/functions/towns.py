@@ -24,7 +24,7 @@ def normalize_town(text):
     text = "".join(CYRILLIC_TO_LATIN.get(ch, ch) for ch in text)
     # 3. no diacritics: "č" -> "c" + mark, and the mark is dropped
     text = unicodedata.normalize("NFKD", text)
-    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    text = "".join(ch for ch in unicodedata.normalize("NFKD", text) if not unicodedata.combining(ch))
     # đ has no mark to drop, so it goes through the table once more
     text = "".join(CYRILLIC_TO_LATIN.get(ch, ch) for ch in text)
     # 4. without NOISE_WORDS, single spaces
@@ -41,6 +41,8 @@ def town_from_address(address):
     if town:
         return town
     # No town text, but a postal code 11xxx still tells us it is Belgrade.
+    # Vazno je da se grad proveri pre postanskog broja, jer prigradska naselja imaju drugi postanski broj,
+    # npr 11000 je Beograd, i Mladenovac ce biti precrtan, jer 11000 pripada Beogradu. Mladenovac ima postanski broj 11300, i on ce biti precrtan, jer 11300 pripada Beogradu. Zato je vazno da se prvo proveri grad, pa tek onda postanski broj.
     postcode = str(address.get("Postcode") or "").strip()
     if postcode.startswith(BELGRADE_POSTCODE_PREFIX):
         return "beograd"
