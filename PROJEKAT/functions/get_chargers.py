@@ -6,14 +6,14 @@ from functions.towns import normalize_town
 
 
 def handler(event, context):
-    # ?town=... ; queryStringParameters is None when there are no parameters
+    # ?town=... ; queryStringParameters je None kada u adresi nema parametara
     params = event.get("queryStringParameters") or {}
     town = normalize_town(params.get("town"))
     if not town:
         return json_response(400, {"message": "Upiši grad, npr. ?town=Beograd"})
 
-    # Query on the town index (not a Scan, which would read the whole table).
-    # A Query returns at most 1 MB at once, so we keep asking while there is more.
+    # Query po indeksu za grad (ne Scan, koji bi pročitao celu tabelu).
+    # Query vraća najviše 1 MB odjednom, pa pitamo ponovo dok god ima još podataka.
     chargers = []
     query = {"IndexName": "TownIndex", "KeyConditionExpression": Key("town").eq(town)}
     while True:

@@ -4,7 +4,7 @@ import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 const BUCKET = "ev-chargers-web-local";
 const CONTENT_TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 
-// MiniStack only understands the bucket name in the path, not in the host name.
+// MiniStack razume ime bucketa samo u putanji, ne u imenu hosta.
 const s3 = new S3Client({ forcePathStyle: true });
 
 for (const file of await readdir("web")) {
@@ -15,7 +15,7 @@ for (const file of await readdir("web")) {
       Bucket: BUCKET,
       Key: file,
       Body: await readFile(`web/${file}`),
-      // without the right ContentType the browser downloads index.html instead of showing it
+      // bez ispravnog ContentType browser preuzme index.html umesto da ga prikaže
       ContentType: CONTENT_TYPES[extension] ?? "application/octet-stream",
     }),
   );
