@@ -1,5 +1,37 @@
 # Projekat: EV punjači u Srbiji
 
+## Pokretanje
+
+Pre prvog pokretanja napravite `.env` iz šablona `.env.example` i u njega upišite svoj Open Charge Map
+API ključ (`OCM_API_KEY=...`, vidi [Prvo pokretanje](#prvo-pokretanje), korak 3). `.env` je u `.gitignore`.
+
+Iz foldera `PROJEKAT`, sa upaljenim Docker Desktop-om (na macOS / Linux-u pišite `./bin/npm` umesto `bin\npm`):
+
+```sh
+docker compose up -d                     # MiniStack (localhost:4566) i StackDeck (localhost:4577)
+bin\npm install                          # samo prvi put
+bin\npm run deploy                       # tabela, Lambde, API, S3 bucket
+bin\npm run invoke -- syncChargers       # prvo punjenje tabele (posle se pokreće sama, na sat vremena)
+bin\npm run upload                       # stranica iz web/ u S3 bucket
+bin\npm run url                          # adresa API-ja, npr. GET http://abc12345.execute-api.localhost:4566/chargers
+```
+
+Stranicu otvorite u Chrome-u ili Firefox-u (`abc12345` zamenite ID-jem koji je ispisao `npm run url`):
+
+```
+http://ev-chargers-web-local.s3-website.localhost:4566/index.html?api=http://abc12345.execute-api.localhost:4566
+```
+
+Uvek pišite `/index.html` na kraju: MiniStack za `/` prikaže spisak fajlova.
+
+Provera samog API-ja:
+
+```sh
+curl "http://abc12345.execute-api.localhost:4566/chargers?town=Beograd"
+```
+
+Posle `docker compose down` sve se briše, pa se ceo projekat ponovo podiže istim komandama.
+
 Ovaj repozitorijum sadrži polaznu strukturu za projekat iz predmeta. Projekat se radi samostalno, na osnovu
 zadatka opisanog u dokumentu [projekat.pdf](projekat.pdf), sa kojim je potrebno upoznati se pre početka
 rada.
