@@ -5,7 +5,7 @@ const SERBIA_CENTER = [44.0165, 21.0059];
 const status = document.querySelector("#status");
 
 // Mapa Srbije sa OpenStreetMap pločicama. Svi markeri idu u jednu grupu, da bi lako mogli da se obrišu.
-const map = L.map("map").setView(SERBIA_CENTER, 7);
+const map = L.map("map").setView(SERBIA_CENTER, 7);  // 7 znaci da je mapa zumirana 7 puta, sto je dovoljno da se vidi cela Srbija. 15 bi bilo zumirano na jedan grad, npr. Beograd.
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap contributors",
 }).addTo(map);
@@ -26,6 +26,7 @@ const popupFor = (charger) => {
     charger.isRecentlyVerified === undefined ? undefined : charger.isRecentlyVerified ? "Da" : "Ne";
 
   const rows = [
+    ["Naziv", valueOrNA(charger.title)],
     ["Adresa", valueOrNA(charger.addressLine1)],
     ["Grad", `${valueOrNA(charger.townRaw)}, ${valueOrNA(charger.postcode)}`],
     ["Broj priključaka", valueOrNA(charger.numberOfPoints)],

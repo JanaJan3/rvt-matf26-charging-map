@@ -64,7 +64,7 @@ functions:
       OCM_API_KEY: ${env:OCM_API_KEY}
     # Ažurni podaci: Lambda se sama pokreće na svakih sat vremena.
     events:
-      - schedule: rate(1 hour)
+      - schedule: rate(5 minutes)
 
   getChargers:
     handler: functions/get_chargers.handler
