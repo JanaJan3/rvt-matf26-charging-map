@@ -10,7 +10,7 @@ CYRILLIC_TO_LATIN = {
 # Words OCM adds around a town name: "Novi Sad Municipality", "Градска општина Гроцка".
 NOISE_WORDS = ("urban municipality", "municipality", "gradska opstina")
 
-TOWN_ALIASES = {"belgrade": "beograd", "belgrad": "beograd"}
+TOWN_ALIASES = {"belgrade": "beograd", "belgrad": "beograd", "novisad": "novi sad", "beo grad": "beograd"}
 
 # Serbian postal codes 11000-11999 belong to the City of Belgrade.
 BELGRADE_POSTCODE_PREFIX = "11"

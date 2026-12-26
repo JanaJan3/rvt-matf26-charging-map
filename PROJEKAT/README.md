@@ -5,7 +5,25 @@
 Pre prvog pokretanja napravite `.env` iz šablona `.env.example` i u njega upišite svoj Open Charge Map
 API ključ (`OCM_API_KEY=...`, vidi [Prvo pokretanje](#prvo-pokretanje), korak 3). `.env` je u `.gitignore`.
 
-Iz foldera `PROJEKAT`, sa upaljenim Docker Desktop-om (na macOS / Linux-u pišite `./bin/npm` umesto `bin\npm`):
+### Jednom komandom
+
+Iz foldera `PROJEKAT`, sa upaljenim Docker Desktop-om:
+
+```sh
+.\pokreni.cmd
+```
+
+Skripta redom: pokrene MiniStack i StackDeck (`docker compose up -d --wait`), instalira npm pakete ako ih
+nema, uradi deploy, napuni tabelu (`syncChargers`) i postavi stranicu iz `web/` u S3 bucket
+(`npm run deploy`, `npm run invoke -- syncChargers`, `npm run upload`). Na kraju ispiše adresu stranice, npr.:
+
+```
+Otvori http://ev-chargers-web-local.s3-website.localhost:4566/index.html?api=http://abc12345.execute-api.localhost:4566
+```
+
+### Korak po korak
+
+Iste stvari, ručno (na macOS / Linux-u pišite `./bin/npm` umesto `bin\npm`):
 
 ```sh
 docker compose up -d                     # MiniStack (localhost:4566) i StackDeck (localhost:4577)
