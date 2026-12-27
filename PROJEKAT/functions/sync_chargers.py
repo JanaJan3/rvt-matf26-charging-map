@@ -35,9 +35,14 @@ def to_item(charger):
     # Hint: boto3 refuses Python floats; DynamoDB numbers must be Decimal(str(value)).
     # Hint: DynamoDB refuses an empty string as an index key.
     adress = charger.get("AddressInfo") or {}
+    # Bolji grad (towns.py): iz koordinata, kad grad na OCM-u fali ili je samo deo većeg grada.
+    # district je opština (Zemun), da bi pretraga "Zemun" našla punjače koji su sada pod "beograd".
+    town, district, town_name = town_from_address(adress)
     item = {
         "chargerId": str(charger.get("ID")),
-        "town": town_from_address(adress),
+        "town": town,
+        "district": district,
+        "townName": town_name,
         "townRaw": adress.get("Town"),
         "title": adress.get("Title"),
         "addressLine1": adress.get("AddressLine1"),

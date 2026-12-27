@@ -87,6 +87,8 @@ resources:
             AttributeType: S
           - AttributeName: town
             AttributeType: S
+          - AttributeName: district
+            AttributeType: S
         KeySchema:
           - AttributeName: chargerId
             KeyType: HASH
@@ -94,6 +96,14 @@ resources:
           - IndexName: TownIndex
             KeySchema:
               - AttributeName: town
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+          # Opština (Zemun, Palilula...) za punjače koji su u tabeli pod većim gradom.
+          # Punjač bez opštine nema atribut district, pa ga ovaj indeks i ne sadrži.
+          - IndexName: DistrictIndex
+            KeySchema:
+              - AttributeName: district
                 KeyType: HASH
             Projection:
               ProjectionType: ALL

@@ -28,7 +28,8 @@ const popupFor = (charger) => {
   const rows = [
     ["Naziv", valueOrNA(charger.title)],
     ["Adresa", valueOrNA(charger.addressLine1)],
-    ["Grad", `${valueOrNA(charger.townRaw)}, ${valueOrNA(charger.postcode)}`],
+    // townName je "bolji grad" iz towns.py; townRaw (kako piše na OCM-u) samo ako townName fali.
+    ["Grad", `${valueOrNA(charger.townName ?? charger.townRaw)}, ${valueOrNA(charger.postcode)}`],
     ["Broj priključaka", valueOrNA(charger.numberOfPoints)],
     ["Verifikovan", valueOrNA(verified)],
     ["ID", valueOrNA(charger.chargerId)],
