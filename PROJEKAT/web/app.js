@@ -3,6 +3,12 @@ const API_URL = new URLSearchParams(location.search).get("api");
 const SERBIA_CENTER = [44.0165, 21.0059];
 
 const status = document.querySelector("#status");
+const verifiedOnly = document.querySelector("#verified-only");
+const minPointsEnabled = document.querySelector("#min-points-enabled");
+const minPoints = document.querySelector("#min-points");
+
+let lastLoadedData = null;
+let lastResetView = false;
 
 // Mapa Srbije sa OpenStreetMap pločicama. Svi markeri idu u jednu grupu, da bi lako mogli da se obrišu.
 const map = L.map("map").setView(SERBIA_CENTER, 7);  // 7 znaci da je mapa zumirana 7 puta, sto je dovoljno da se vidi cela Srbija. 15 bi bilo zumirano na jedan grad, npr. Beograd.
@@ -10,6 +16,38 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution: "&copy; OpenStreetMap contributors",
 }).addTo(map);
 const markers = L.layerGroup().addTo(map);
+
+// Markeri su obojeni prema tome da li je punjač nedavno verifikovan.
+const verificationCategory = (charger) => {
+  if (charger.isRecentlyVerified === true) return "verified";
+  if (charger.isRecentlyVerified === false) return "unverified";
+  return "unknown";
+};
+
+const verificationMarker = (charger) => {
+  const category = verificationCategory(charger);
+  return L.divIcon({
+    className: "charger-marker-wrap",
+    html: `<div class="charger-marker charger-marker--${category}"></div>`,
+    iconSize: [18, 18],
+    iconAnchor: [9, 9],
+    popupAnchor: [0, -9],
+  });
+};
+
+// Leaflet kontrola u donjem desnom uglu objašnjava boje markera.
+const legend = L.control({ position: "bottomright" });
+legend.onAdd = () => {
+  const box = L.DomUtil.create("div", "map-legend");
+  box.innerHTML = `
+    <strong>Verifikacija</strong>
+    <div><span class="legend-dot verified"></span> Nedavno verifikovan</div>
+    <div><span class="legend-dot unverified"></span> Nije nedavno verifikovan</div>
+    <div><span class="legend-dot unknown"></span> Nepoznat status</div>
+  `;
+  return box;
+};
+legend.addTo(map);
 
 // "N/A" umesto praznog polja.
 const valueOrNA = (value) => (value === undefined || value === null || value === "" ? "N/A" : value);
@@ -42,27 +80,54 @@ const popupFor = (charger) => {
   return box;
 };
 
+const getFilteredChargers = (chargers) => {
+  const minimum = Number.parseInt(minPoints.value, 10);
+
+  return chargers.filter((charger) => {
+    if (verifiedOnly.checked && charger.isRecentlyVerified !== true) return false;
+
+    if (minPointsEnabled.checked) {
+      const points = Number(charger.numberOfPoints);
+      if (!Number.isFinite(points) || points < minimum || !Number.isInteger(minimum) || minimum < 1) {
+        return false;
+      }
+    }
+
+    return true;
+  });
+};
+
 // Jedan marker po punjaču, mapa se uveliča na njih i ispiše se "Prikazano N punjača".
-const showChargers = (data) => {
+const showChargers = (data, resetView = false) => {
+  lastLoadedData = data;
+  lastResetView = resetView;
   markers.clearLayers();
   const points = [];
+  const filteredChargers = getFilteredChargers(data.chargers);
 
-  for (const charger of data.chargers) {
+  for (const charger of filteredChargers) {
     // Punjač bez koordinata ne može da se prikaže na mapi.
     if (charger.latitude == null || charger.longitude == null) continue;
     const point = [charger.latitude, charger.longitude];
-    L.marker(point).bindPopup(popupFor(charger)).addTo(markers);
+    L.marker(point, { icon: verificationMarker(charger) }).bindPopup(popupFor(charger)).addTo(markers);
     points.push(point);
   }
 
-  if (points.length > 0) {
+  if (resetView) {
+    map.setView(SERBIA_CENTER, 7);
+  } else if (points.length > 0) {
     map.fitBounds(points, { padding: [30, 30], maxZoom: 15 });
   }
-  status.textContent = `Prikazano ${points.length} punjača`;
+
+  const filtersEnabled = verifiedOnly.checked || minPointsEnabled.checked;
+  status.textContent = filtersEnabled
+    ? `Prikazano ${points.length} od ${data.chargers.length} punjača (filteri uključeni)`
+    : `Prikazano ${points.length} punjača`;
 };
 
 // Traži punjače za zadati grad od API-ja i prikazuje ih na mapi.
 const loadChargers = async (town) => {
+  if (!API_URL) throw new Error("Nedostaje ?api=<URL iz npm run url>");
   status.textContent = "Učitavam...";
   const response = await fetch(`${API_URL}/chargers?town=${encodeURIComponent(town)}`);
   if (!response.ok) {
@@ -70,6 +135,24 @@ const loadChargers = async (town) => {
   }
   showChargers(await response.json());
 };
+
+// Traži sve punjače u Srbiji tako što API poziv nema town parametar.
+const loadAllChargers = async () => {
+  if (!API_URL) throw new Error("Nedostaje ?api=<URL iz npm run url>");
+  status.textContent = "Učitavam sve punjače u Srbiji...";
+  const response = await fetch(`${API_URL}/chargers`);
+  if (!response.ok) {
+    throw new Error(`API je vratio ${response.status}`);
+  }
+  showChargers(await response.json(), true);
+};
+
+document.querySelector("#all-serbia").addEventListener("click", () => {
+  loadAllChargers().catch((error) => {
+    console.error(error);
+    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
+  });
+});
 
 // Grad iz poslednje pretrage, da bi se posle ručnog osvežavanja ponovo prikazao, sa novim podacima.
 let lastTown = null;
@@ -136,6 +219,13 @@ refreshButton.addEventListener("click", async () => {
   } finally {
     refreshButton.disabled = false;
   }
+});
+
+// Filteri odmah menjaju prikaz već učitanih podataka, bez novog API poziva.
+[verifiedOnly, minPointsEnabled, minPoints].forEach((control) => {
+  control.addEventListener("change", () => {
+    if (lastLoadedData) showChargers(lastLoadedData, lastResetView);
+  });
 });
 
 if (!API_URL) {

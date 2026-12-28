@@ -12,13 +12,26 @@
       <h1>EV punjači u Srbiji</h1>
       <form id="search">
         <input id="town" type="text" placeholder="Grad, npr. Beograd" value="Beograd" />
-        <button>Pretraži</button>
+        <button type="submit">Pretraži</button>
         <!-- Lista gradova: samo gradovi koji imaju punjače, sa brojem punjača. Puni je app.js iz GET /towns. -->
         <select id="town-list" aria-label="Izaberi grad iz liste">
           <option value="">Izaberi grad iz liste...</option>
         </select>
+        <button id="refresh" type="button">Osveži podatke</button>
+        <button id="all-serbia" type="button">Cela Srbija</button>
       </form>
-      <button id="refresh" type="button">Osveži podatke</button>
+      <div id="filters" aria-label="Filteri punjača">
+        <label>
+          <input id="verified-only" type="checkbox" />
+          Samo verifikovani
+        </label>
+        <label>
+          <input id="min-points-enabled" type="checkbox" />
+          Najmanje
+          <input id="min-points" type="number" min="1" step="1" value="1" />
+          priključaka
+        </label>
+      </div>
       <p id="status"></p>
     </header>
 
