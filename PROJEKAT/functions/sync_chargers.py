@@ -5,6 +5,7 @@ import urllib.request
 from decimal import Decimal
 
 from functions.db import table
+from functions.responses import json_response
 from functions.towns import town_from_address
 
 OCM_URL = "https://api.openchargemap.io/v3/poi"
@@ -64,4 +65,6 @@ def handler(event, context):
         for item in items:
             batch.put_item(Item=item)
     print(f"Written {len(items)} chargers.")
-    return {"Written": len(items)}
+    # Lambdu pokreću i raspored i dugme na stranici (POST /sync). Rasporedu je odgovor svejedno,
+    # a API Gateway-u treba pravi HTTP odgovor, koji stranica pročita: {"written": 128}.
+    return json_response(200, {"written": len(items)})

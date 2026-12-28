@@ -14,13 +14,14 @@ provider:
   environment:
     TABLE_NAME: chargers-${sls:stage}
 
-  # CORS: samo naša stranica iz S3 bucketa sme da čita odgovore API-ja, i to samo GET zahtevom.
+  # CORS: samo naša stranica iz S3 bucketa sme da čita odgovore API-ja: GET za pretragu, POST za ručno osvežavanje.
   httpApi:
     cors:
       allowedOrigins:
         - http://ev-chargers-web-${sls:stage}.s3-website.localhost:4566
       allowedMethods:
         - GET
+        - POST
 
   # What the Lambdas may do with the table (IAM): only the operations the code uses, only on our table.
   # A Query on a GSI needs the index's own ARN too, hence the second Resource.
@@ -33,6 +34,7 @@ provider:
           Action:
             - dynamodb:BatchWriteItem
             - dynamodb:Query
+            - dynamodb:Scan
           Resource:
             - !GetAtt ChargersTable.Arn
             - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
@@ -56,6 +58,7 @@ custom:
 # Lambde:
 #   - syncChargers: preuzima punjače sa OCM-a, sama se pokreće na svakih sat vremena (treba joj OCM ključ)
 #   - getChargers:  vraća punjače za zadati grad, pokreće je GET /chargers
+#   - getTowns:     vraća gradove koji imaju punjače i broj punjača u svakom, pokreće je GET /towns
 functions:
   syncChargers:
     handler: functions/sync_chargers.handler
@@ -63,14 +66,26 @@ functions:
     environment:
       OCM_API_KEY: ${env:OCM_API_KEY}
     # Ažurni podaci: Lambda se sama pokreće na svakih sat vremena.
+    # Ručno osvežavanje: dugme "Osveži podatke" na stranici je odmah pokreće, preko POST /sync.
     events:
       - schedule: rate(5 minutes)
+      - httpApi:
+          path: /sync
+          method: post
 
   getChargers:
     handler: functions/get_chargers.handler
     events:
       - httpApi:
           path: /chargers
+          method: get
+
+  # Lista gradova za padajući meni na stranici.
+  getTowns:
+    handler: functions/get_towns.handler
+    events:
+      - httpApi:
+          path: /towns
           method: get
 
 # AWS resursi (CloudFormation):

@@ -13,7 +13,12 @@
       <form id="search">
         <input id="town" type="text" placeholder="Grad, npr. Beograd" value="Beograd" />
         <button>Pretraži</button>
+        <!-- Lista gradova: samo gradovi koji imaju punjače, sa brojem punjača. Puni je app.js iz GET /towns. -->
+        <select id="town-list" aria-label="Izaberi grad iz liste">
+          <option value="">Izaberi grad iz liste...</option>
+        </select>
       </form>
+      <button id="refresh" type="button">Osveži podatke</button>
       <p id="status"></p>
     </header>
 

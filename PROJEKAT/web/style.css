@@ -27,6 +27,7 @@ form {
 }
 
 input,
+select,
 button {
   font: inherit;
   padding: 0.4rem 0.75rem;
@@ -36,6 +37,12 @@ button {
 
 button {
   cursor: pointer;
+}
+
+/* Dok traje ručno osvežavanje, dugme je bledo i ne može ponovo da se klikne. */
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 #status {

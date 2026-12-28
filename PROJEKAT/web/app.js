@@ -71,15 +71,79 @@ const loadChargers = async (town) => {
   showChargers(await response.json());
 };
 
+// Grad iz poslednje pretrage, da bi se posle ručnog osvežavanja ponovo prikazao, sa novim podacima.
+let lastTown = null;
+
 // Pretraga: klik na dugme (ili Enter) šalje upit za grad iz polja.
 document.querySelector("#search").addEventListener("submit", (event) => {
   event.preventDefault();
-  loadChargers(document.querySelector("#town").value).catch((error) => {
+  lastTown = document.querySelector("#town").value;
+  loadChargers(lastTown).catch((error) => {
     console.error(error);
     status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
   });
 });
 
+// Lista gradova: GET /towns vraća samo gradove koji imaju punjače i broj punjača u svakom,
+// npr. {"towns": [{"town": "beograd", "name": "Beograd", "count": 42}, ...]}.
+const townList = document.querySelector("#town-list");
+
+const loadTowns = async () => {
+  const response = await fetch(`${API_URL}/towns`);
+  if (!response.ok) {
+    throw new Error(`API je vratio ${response.status}`);
+  }
+  const data = await response.json();
+  // Prva opcija ("Izaberi grad iz liste...") ostaje, ostale se prave iznova (i posle ručnog osvežavanja).
+  townList.length = 1;
+  for (const town of data.towns) {
+    // new Option(tekst, vrednost): tekst se ne tumači kao HTML, kao i textContent.
+    townList.append(new Option(`${town.name} (${town.count})`, town.name));
+  }
+};
+
+// Izbor iz liste upisuje grad u polje i odmah ga pretražuje, kao klik na "Pretraži".
+townList.addEventListener("change", () => {
+  if (!townList.value) return;
+  document.querySelector("#town").value = townList.value;
+  document.querySelector("#search").requestSubmit();
+});
+
+// Ručno osvežavanje: POST /sync odmah pokreće syncChargers, koja preuzme najnovije podatke sa Open Charge Map-a
+// i upiše ih u tabelu, bez čekanja na sledeće automatsko pokretanje.
+const refreshButton = document.querySelector("#refresh");
+refreshButton.addEventListener("click", async () => {
+  refreshButton.disabled = true; // da se ne pokrene više preuzimanja odjednom
+  status.textContent = "Osvežavam podatke sa Open Charge Map-a...";
+  try {
+    const response = await fetch(`${API_URL}/sync`, { method: "POST" });
+    if (!response.ok) {
+      throw new Error(`API je vratio ${response.status}`);
+    }
+    const result = await response.json();
+    // Novi podaci mogu doneti nove gradove ili promeniti broj punjača u listi.
+    await loadTowns();
+    // Ako je grad već bio pretražen, ponovo ga prikazujemo, sa novim podacima.
+    if (lastTown) {
+      await loadChargers(lastTown);
+      status.textContent += ` (osveženo: ${result.written} punjača)`;
+    } else {
+      status.textContent = `Osveženo: ${result.written} punjača`;
+    }
+  } catch (error) {
+    console.error(error);
+    status.textContent = `Greška: ${error.message}. Detalji su u konzoli browsera.`;
+  } finally {
+    refreshButton.disabled = false;
+  }
+});
+
 if (!API_URL) {
   status.textContent = "Dodaj ?api=<URL iz npm run url> na kraj adrese stranice.";
+} else {
+  // Lista gradova se puni čim se stranica otvori.
+  loadTowns().catch((error) => {
+    console.error(error);
+    status.textContent = `Greška pri učitavanju liste gradova: ${error.message}. Detalji su u konzoli browsera.`;
+  });
 }
